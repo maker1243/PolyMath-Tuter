@@ -15,10 +15,22 @@ primary_region = "nrt"            # 도쿄 (한국 가장 가까움). 다른 지
 [http_service]
   internal_port = 8080
   force_https = true
-  auto_stop_machines = "stop"     # 유휴 시 중지 (무료 티어 아낌)
+  # 서버 유지 설정:
+  # - "suspend": 유휴 시 완전 종료 대신 메모리를 디스크에 저장 → 다음 요청에 1~2초 재개
+  #   ("stop" 은 콜드스타트 10~30초 소요)
+  # - min_machines_running = 1: 항상 최소 1대 떠있음 (24/7)
+  auto_stop_machines = "suspend"
   auto_start_machines = true
-  min_machines_running = 0        # 0 이면 trial·hobby 무료. 24/7 는 1
+  min_machines_running = 1
   processes = ["app"]
+
+  # Fly proxy 가 주기적으로 /api/health 를 호출해 머신 생존 확인 + 자동 워밍업 효과
+  [[http_service.checks]]
+    interval = "60s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "GET"
+    path = "/api/health"
 
 [[mounts]]
   source = "polymath_data"        # `fly volumes create polymath_data --size 1`
